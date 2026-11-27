@@ -53,9 +53,14 @@ for attempt in 1 2 3; do
 done
 [[ -n $commit ]] || die "could not commit $path"
 
+prerelease=false
+if [[ $VERSION == *-* ]]; then
+  prerelease=true
+fi
 body=$(jq -n --arg tag "$tag" --arg commit "$commit" --arg name "$SERVICE $VERSION" --arg notes "$NOTES" \
+  --argjson prerelease "$prerelease" \
   '{tag_name: $tag, target_commitish: $commit, name: $name, body: $notes, draft: true,
-    make_latest: "false"}')
+    prerelease: $prerelease, make_latest: "false"}')
 if [[ -n $release ]]; then
   gh api -X PATCH "repos/$TARGET_REPO/releases/$release_id" --input - --silent <<<"$body"
 else

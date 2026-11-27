@@ -47,11 +47,17 @@ pass() { # name, then a command that must succeed
 refused() { ! run && ! grep -qE -- '-X (PUT|POST|PATCH)' "$tmp/calls"; }
 wrote() { grep -qE -- "$1" "$tmp/calls"; }
 
-first_run() { run && wrote '-X POST' && wrote '"draft": ?true' && wrote 'commit123' && ! wrote '"sha"'; }
+first_run() { run && wrote '-X POST' && wrote '"draft": ?true' && wrote '"prerelease": ?false' && wrote 'commit123' && ! wrote '"sha"'; }
 pass 'first run creates a draft on its own commit' first_run
 
 rerun() { FAKE_RELEASE=$'77\ttrue' FAKE_FILE_SHA=abc run && wrote 'releases/77' && wrote '"sha": ?"abc"' && ! wrote '-X POST'; }
 pass 'rerun updates the existing draft' rerun
+
+first_prerelease() { VERSION=v1.4.0-rc.1 run && wrote '-X POST' && wrote '"prerelease": ?true'; }
+pass 'first run marks a release candidate draft as a prerelease' first_prerelease
+
+rerun_prerelease() { VERSION=v1.4.0-rc.1 FAKE_RELEASE=$'77\ttrue' run && wrote '-X PATCH' && wrote '"prerelease": ?true'; }
+pass 'rerun marks the existing release candidate draft as a prerelease' rerun_prerelease
 
 conflict_then_ok() { FAKE_PUT_FAILS=1 run && wrote '-X POST' && [[ $(cat "$tmp/puts") == 2 ]]; }
 pass 'a rejected notes commit is retried' conflict_then_ok
